@@ -4,7 +4,6 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.main import app, get_db
 from app.models import Base
 
 TEST_DATABASE_URL = "sqlite:///:memory:"
@@ -25,11 +24,16 @@ def override_get_db():
         db.close()
 
 
-app.dependency_overrides[get_db] = override_get_db
-
-
 @pytest.fixture(scope="function")
 def client():
+    import app.main as main_module
+    from app.main import app, get_db
+
+    main_module.engine = engine
+    main_module.SessionLocal = TestingSessionLocal
+
+    app.dependency_overrides[get_db] = override_get_db
+
     Base.metadata.create_all(bind=engine)
     with TestClient(app) as test_client:
         yield test_client

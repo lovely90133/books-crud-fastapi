@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from datetime import date
 from typing import Optional
 
@@ -27,9 +28,13 @@ def recreate_database():
     Base.metadata.create_all(bind=engine)
 
 
-recreate_database()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    recreate_database()
+    yield
 
-app = FastAPI()
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/")
